@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Camera, ChevronRight, KeyRound, LifeBuoy, LogOut, Wallet } from 'lucide-react';
+import { Camera, ChevronRight, FileText, KeyRound, LifeBuoy, LogOut, Wallet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { InstallCard } from '@/features/profile/InstallCard';
 import { Toggle } from '@/components/ui';
@@ -202,6 +202,12 @@ export default function MemberProfilePage() {
                   label="Réclamation"
                   value="Paiement absent, cagnotte non reçue…"
                   onClick={() => navigate('/reclamation')}
+                />
+                <SettingRow
+                  icon={<FileText className="h-5 w-5" />}
+                  label="Conditions d’utilisation"
+                  value="Et politique de confidentialité"
+                  onClick={() => navigate('/conditions')}
                 />
               </ul>
             </Card>

@@ -78,6 +78,12 @@ const SettingsPage = lazy(() =>
 );
 const OrganizationsPage = lazy(() => import('@/features/admin/organizations/OrganizationsPage'));
 const OrgMembersPage = lazy(() => import('@/features/admin/organizations/OrgMembersPage'));
+const TermsPage = lazy(() =>
+  import('@/features/legal/LegalPage').then((m) => ({ default: m.TermsPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('@/features/legal/LegalPage').then((m) => ({ default: m.PrivacyPage })),
+);
 const DemoUiPage = lazy(() => import('./DemoUiPage'));
 const NotFoundPage = lazy(() => import('./NotFoundPage'));
 
@@ -108,6 +114,9 @@ export const routes: RouteObject[] = [
   { path: '/connexion/pin', element: <PinLoginPage /> },
   { path: '/connexion/pin/nouveau', element: <CreatePinPage /> },
   { path: '/inscription', element: <RegisterPage /> },
+  // Textes légaux : publics, pour pouvoir en partager le lien.
+  { path: '/conditions', element: <TermsPage /> },
+  { path: '/confidentialite', element: <PrivacyPage /> },
   ...mockOnly,
   {
     element: <RequireAuth />,

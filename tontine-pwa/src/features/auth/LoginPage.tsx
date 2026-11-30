@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth, useAuthStore } from '@/hooks/useAuth';
 import { isComputer } from '@/lib/device';
 import { errorMessage, ServiceError } from '@/lib/errors';
@@ -91,13 +91,31 @@ export default function LoginPage() {
       title="Connexion"
       subtitle="Accédez à vos groupes et suivez vos cotisations."
       below={
-        DemoAccountPicker ? (
-          <Suspense fallback={null}>
-            <DemoAccountPicker
-              onDone={(signedIn) => navigate(redirectTarget(location, signedIn), { replace: true })}
-            />
-          </Suspense>
-        ) : null
+        <>
+          <p className="text-center text-[13px] text-auth-muted">
+            <Link to="/conditions" className="underline underline-offset-2 hover:text-auth-ink">
+              Conditions d’utilisation
+            </Link>
+            {' · '}
+            <Link
+              to="/confidentialite"
+              className="underline underline-offset-2 hover:text-auth-ink"
+            >
+              Confidentialité
+            </Link>
+          </p>
+          {DemoAccountPicker ? (
+            <div className="mt-6">
+              <Suspense fallback={null}>
+                <DemoAccountPicker
+                  onDone={(signedIn) =>
+                    navigate(redirectTarget(location, signedIn), { replace: true })
+                  }
+                />
+              </Suspense>
+            </div>
+          ) : null}
+        </>
       }
     >
       <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-6" noValidate>
