@@ -179,7 +179,7 @@ insert into ids (k, t) select 'code3', invite_code from public.org_structures
 where id = (select id from ids where k = 'struct3');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c9"}', true);
-select public.structure_join((select t from ids where k = 'code3'), 'Dakar', 'Dakar', null, null);
+select public.structure_join((select t from ids where k = 'code3'), 'Dakar', 'Dakar', null, null, 'Commerçant');
 reset role;
 select is((select summary from public.audit_log
   where actor_id = '00000000-0000-0000-0000-0000000000c9' and action = 'join_requested'),

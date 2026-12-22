@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(24);
 
 -- Super admin, admin général AFP, responsable du département, militante, autre compte.
 insert into auth.users (id, email) values
@@ -103,13 +103,20 @@ select is(
 select throws_ok(
   format($$select public.structure_join(%L, null, null, null, null)$$, (select code from codes where k = 'plateau')),
   '22023', null, 'region and department are required');
+select throws_ok(
+  format($$select public.structure_join(%L, 'Dakar', 'Dakar', 'Plateau', null, '  ')$$,
+    (select code from codes where k = 'plateau')),
+  '22023', 'Indiquez votre métier.', 'the job is required');
 select lives_ok(
-  format($$select public.structure_join(%L, 'Dakar', 'Dakar', 'Plateau', null)$$,
+  format($$select public.structure_join(%L, 'Dakar', 'Dakar', 'Plateau', null, 'Enseignant')$$,
     (select code from codes where k = 'plateau')),
   'a member can request to join with the invite code');
 select is(
   public.my_organizations() -> 0 -> 'structures' -> 0 ->> 'status', 'pending',
   'the request is pending');
+select is(
+  public.my_organizations() -> 0 ->> 'profession', 'Enseignant',
+  'the job is kept on the member file');
 
 -- Le responsable du département valide (la commune dépend de son département).
 reset role;
@@ -128,7 +135,7 @@ select is(
   public.my_organizations() -> 0 ->> 'memberNumber', 'TST-000003',
   'the first approval gives the member number');
 select throws_ok(
-  format($$select public.structure_join(%L, 'Dakar', 'Dakar', null, null)$$, (select code from codes where k = 'plateau')),
+  format($$select public.structure_join(%L, 'Dakar', 'Dakar', null, null, 'Enseignant')$$, (select code from codes where k = 'plateau')),
   '23505', null, 'a member cannot request the same structure twice');
 
 -- Le super admin voit les chiffres globaux, sans fiche de militant.

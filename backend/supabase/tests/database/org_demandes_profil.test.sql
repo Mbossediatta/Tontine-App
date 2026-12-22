@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b7', 'prof-super@users.calebasse.invalid'),
@@ -27,7 +27,7 @@ where user_id = '00000000-0000-0000-0000-0000000000b9';
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b9"}', true);
 insert into ids select 'req', public.my_profile_request_submit('opr', 'Thiès', 'Mbour', 'Saly', null,
-  'J’ai déménagé');
+  'J’ai déménagé', 'Infirmière');
 select is((public.my_profile_requests('opr') -> 0 ->> 'status'), 'pending',
   'the member asks for a correction');
 select throws_ok($$ select public.my_profile_request_submit('opr', 'Thiès', 'Mbour', null, null, null) $$,
@@ -50,6 +50,9 @@ reset role;
 select is((select departement from public.organization_members
   where user_id = '00000000-0000-0000-0000-0000000000b9'), 'Mbour',
   'the member file is updated after the validation');
+select is((select profession from public.organization_members
+  where user_id = '00000000-0000-0000-0000-0000000000b9'), 'Infirmière',
+  'the job is updated with the request');
 
 select * from finish();
 rollback;

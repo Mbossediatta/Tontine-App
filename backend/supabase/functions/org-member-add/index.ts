@@ -33,6 +33,7 @@ serve(async (req) => {
     p_departement: text(body, 'departement'),
     p_commune: text(body, 'commune'),
     p_localite: text(body, 'localite'),
+    p_profession: text(body, 'profession'),
   });
   if (result.error && !existing) {
     // Inscription refusée : le compte Auth créé pour l'occasion est retiré.
