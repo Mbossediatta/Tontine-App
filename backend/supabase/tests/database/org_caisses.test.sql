@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-0000000000b1', 'fund-super@users.calebasse.invalid'),
@@ -148,6 +148,31 @@ select throws_ok(
   format($$select public.org_payment_record(%L, '00000000-0000-0000-0000-0000000000b4', 1000, 'cash', null)$$,
     (select id from ids where k = 'mensuelle')),
   '42501', null, 'the super admin cannot record a payment');
+
+-- Nouveau montant : il s'applique aux échéances non payées, même en retard ; une échéance
+-- entamée garde le sien.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b3"}', true);
+select public.org_payment_record((select id from ids where k = 'mensuelle'),
+  '00000000-0000-0000-0000-0000000000b4', 500, 'cash', null);
+select public.org_fund_save((select id from ids where k = 'femmes'),
+  (select id from ids where k = 'mensuelle'), 'Cotisation mensuelle', 'cotisation', 2500,
+  'monthly', (current_date - interval '4 months')::date, 5, null);
+select public.org_fund_save((select id from ids where k = 'femmes'),
+  (select id from ids where k = 'adhesion'), 'Frais d''adhésion', 'adhesion', 7000,
+  'once', (current_date - interval '1 year')::date, 5, null);
+reset role;
+select is(
+  (select amount_due from public.org_installments
+   where fund_id = (select id from ids where k = 'adhesion')), 7000,
+  'a late unpaid membership fee follows the new amount');
+select is(
+  (select amount_due from public.org_installments
+   where fund_id = (select id from ids where k = 'mensuelle') order by due_date limit 1), 2000,
+  'a partly paid installment keeps its amount');
+select ok(
+  (select bool_and(amount_due = 2500) from public.org_installments
+   where fund_id = (select id from ids where k = 'mensuelle') and amount_paid = 0),
+  'every unpaid installment, late or upcoming, follows the new amount');
 
 select * from finish();
 rollback;

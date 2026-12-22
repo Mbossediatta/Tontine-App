@@ -19,7 +19,7 @@ export interface GroupSeed {
   penalties: Penalty[];
 }
 
-const METHODS: PaymentMethod[] = ['wave', 'orange_money', 'free_money', 'wave', 'cash'];
+const METHODS: PaymentMethod[] = ['wave', 'orange_money', 'orange_money', 'wave', 'cash'];
 
 function membership(
   groupId: string,

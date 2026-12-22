@@ -7,7 +7,6 @@ export type OnlineMethod = InitiatePaymentInput['method'];
 const METHODS: Array<{ id: OnlineMethod; name: string }> = [
   { id: 'wave', name: 'Wave' },
   { id: 'orange_money', name: 'Orange Money' },
-  { id: 'free_money', name: 'Free Money' },
 ];
 
 interface PaymentMethodPickerProps {
@@ -15,7 +14,7 @@ interface PaymentMethodPickerProps {
   onChange: (method: OnlineMethod) => void;
 }
 
-/** Choix du moyen de paiement : trois cartes de 56 px avec bouton radio. */
+/** Choix du moyen de paiement : deux cartes de 56 px avec bouton radio. */
 export function PaymentMethodPicker({ value, onChange }: PaymentMethodPickerProps) {
   return (
     <fieldset className="flex flex-col gap-3">

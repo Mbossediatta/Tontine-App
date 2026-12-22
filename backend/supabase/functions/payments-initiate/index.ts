@@ -1,10 +1,16 @@
 // Le membre lance le paiement d'un tour : la ligne « pending » est préparée par la base
-// (montant, frais PayTech payés en plus), puis PayTech renvoie l'adresse de sa page de
-// paiement. Sans clés PayTech, en local seulement : page de paiement simulée de l'appli.
+// (montant, frais de service en plus), puis 221 Pay (compte Calebasse, PAY221_API_KEY)
+// renvoie l'adresse de sa page de paiement. Wave et Orange Money seulement : 221 Pay ne
+// propose pas Free Money. Sans clé 221 Pay : PayTech s'il est configuré, sinon (en local
+// seulement) page de paiement simulée de l'appli.
 import { requireEnv } from '../_shared/crypto.ts';
 import { admin, caller, check, checkBusiness } from '../_shared/db.ts';
 import { AppError, readJson, serve, stringField, TOO_MANY } from '../_shared/http.ts';
 import { payTechEnv, requestPayment, simulationAllowed, TARGET_PAYMENT } from '../_shared/paytech.ts';
+import { calebasse221PayApiKey, create221PayPayment } from '../_shared/221pay.ts';
+
+const ONLINE_METHODS = ['wave', 'orange_money'] as const;
+type OnlineMethod = (typeof ONLINE_METHODS)[number];
 
 interface Prepared {
   paymentId: string;
@@ -22,8 +28,8 @@ serve(async (req) => {
   // Une cotisation (roundId) ou le remboursement d'une dette (debtId).
   const debtId = typeof body.debtId === 'string' ? body.debtId : null;
   const roundId = debtId ? null : stringField(body, 'roundId');
-  const method = stringField(body, 'method') as keyof typeof TARGET_PAYMENT;
-  if (!(method in TARGET_PAYMENT)) throw new AppError('Choisissez Wave, Orange Money ou Free Money.');
+  const method = stringField(body, 'method') as OnlineMethod;
+  if (!ONLINE_METHODS.includes(method)) throw new AppError('Choisissez Wave ou Orange Money.');
   // Anti-abus : au plus 10 essais de paiement en ligne par personne et par heure.
   const { count: recent } = await admin()
     .from('payments')
@@ -54,6 +60,33 @@ serve(async (req) => {
         }),
   ) as Prepared;
   const payment = encodeURIComponent(prepared.paymentId);
+
+  const apiKey = calebasse221PayApiKey();
+  if (apiKey) {
+    const appUrl = requireEnv('APP_URL').replace(/\/$/, '');
+    const created = await create221PayPayment({
+      apiKey,
+      amount: prepared.total,
+      method,
+      reference: prepared.paymentId,
+      // Un nouvel essai réutilise la même ligne de paiement : clé propre à chaque essai.
+      idempotencyKey: `${prepared.paymentId}:${crypto.randomUUID()}`,
+      // Une seule adresse de retour : l'écran affiche le statut réel du paiement.
+      returnUrl: `${appUrl}/paiement/succes?payment=${payment}`,
+      customerPhone: profile.phone,
+    });
+    check(
+      await admin().rpc('svc_payment_set_token', {
+        p_payment: prepared.paymentId,
+        p_token: created.id,
+      }),
+    );
+    return {
+      paymentId: prepared.paymentId,
+      checkoutUrl: created.checkoutUrl,
+      customerAmount: created.customerAmount,
+    };
+  }
 
   if (await simulationAllowed()) {
     return { paymentId: prepared.paymentId, checkoutUrl: `/paiement/simulation?payment=${payment}` };

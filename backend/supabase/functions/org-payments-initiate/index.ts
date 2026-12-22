@@ -1,13 +1,11 @@
-// Un militant paie en ligne (Wave, Orange Money) une caisse de son organisation : frais
-// d'adhésion, cotisation… La base prépare la demande (montant contrôlé, frais du service
-// de paiement en plus), puis PayTech renvoie l'adresse de sa page de paiement.
-// L'argent va sur le compte PayTech de l'organisation (PAYTECH_API_KEY_<SIGLE>), jamais
-// sur celui de Calebasse. Sans ces clés, en local seulement : page de paiement simulée.
+// Un militant paie en ligne une caisse de son organisation. AFP utilise 221 Pay ; les
+// autres organisations conservent PayTech. Les secrets restent côté serveur.
 import { requireEnv } from '../_shared/crypto.ts';
 import { admin, caller, check, checkBusiness } from '../_shared/db.ts';
 import { AppError, readJson, serve, stringField } from '../_shared/http.ts';
 import { isLocal } from '../_shared/orange-sms.ts';
 import { orgPayTechKeys, payTechEnv, requestPayment, TARGET_PAYMENT } from '../_shared/paytech.ts';
+import { create221PayPayment, org221PayApiKey } from '../_shared/221pay.ts';
 
 interface Prepared {
   intentId: string;
@@ -49,6 +47,65 @@ serve(async (req) => {
         }),
   ) as Prepared;
   const intent = encodeURIComponent(prepared.intentId);
+
+  if (prepared.shortName.trim().toUpperCase() === 'AFP') {
+    const apiKey = org221PayApiKey(prepared.shortName);
+    if (!apiKey) {
+      if (isLocal()) {
+        return {
+          intentId: prepared.intentId,
+          checkoutUrl: `/paiement/simulation?intent=${intent}`,
+        };
+      }
+      throw new AppError(
+        'Le paiement 221PAY n’est pas encore activé pour AFP. Contactez un administrateur.',
+        'conflict',
+      );
+    }
+
+    const appUrl = (
+      Deno.env.get('ORG_APP_URL')?.trim() || requireEnv('APP_URL')
+    ).replace(/\/$/, '');
+    const webhookUrl =
+      Deno.env.get('PAY221_WEBHOOK_URL_AFP')?.trim() ||
+      `${requireEnv('SUPABASE_URL').replace(/\/$/, '')}/functions/v1/org-payments-221pay-webhook`;
+    let webhook: URL;
+    try {
+      webhook = new URL(webhookUrl);
+    } catch {
+      throw new AppError(
+        'L’adresse du webhook 221PAY doit être une URL HTTPS.',
+        'conflict',
+      );
+    }
+    if (webhook.protocol !== 'https:') {
+      throw new AppError(
+        'L’adresse du webhook 221PAY doit être une URL HTTPS.',
+        'conflict',
+      );
+    }
+    const payment = await create221PayPayment({
+      apiKey,
+      amount: prepared.total,
+      method,
+      reference: prepared.intentId,
+      returnUrl: `${appUrl}/paiement/retour?intent=${intent}`,
+      customerPhone: profile.phone,
+    });
+    check(
+      await admin().rpc('svc_org_payment_set_token', {
+        p_intent: prepared.intentId,
+        p_token: payment.id,
+        p_test: !payment.liveMode,
+      }),
+    );
+    return {
+      intentId: prepared.intentId,
+      checkoutUrl: payment.checkoutUrl,
+      customerAmount: payment.customerAmount,
+    };
+  }
+
   const keys = orgPayTechKeys(prepared.shortName);
 
   if (!keys && isLocal()) {

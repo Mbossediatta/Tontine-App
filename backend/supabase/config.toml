@@ -455,8 +455,16 @@ verify_jwt = false
 [functions.payments-ipn]
 verify_jwt = false
 
+# Notification 221PAY des tontines Calebasse : sans session, vérifiée par signature HMAC.
+[functions.payments-221pay-webhook]
+verify_jwt = false
+
 # Notification PayTech des paiements des organisations (AFP…) : sans session, signée.
 [functions.org-payments-ipn]
+verify_jwt = false
+
+# Webhook 221PAY AFP : sans session, vérifié par signature HMAC.
+[functions.org-payments-221pay-webhook]
 verify_jwt = false
 
 # Notification push : appelée par la base (pg_net), vérifiée par le secret PUSH_SECRET.

@@ -7,7 +7,7 @@ import { simulationAllowed } from '../_shared/paytech.ts';
 serve(async (req) => {
   if (!(await simulationAllowed())) {
     throw new AppError(
-      'La simulation de paiement est réservée au développement local, sans clés PayTech.',
+      'La simulation de paiement est réservée au développement local, sans clé du prestataire de paiement.',
       'forbidden',
     );
   }

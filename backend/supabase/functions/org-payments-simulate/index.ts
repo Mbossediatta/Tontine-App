@@ -4,6 +4,7 @@ import { admin, caller, check } from '../_shared/db.ts';
 import { AppError, readJson, serve, stringField } from '../_shared/http.ts';
 import { isLocal } from '../_shared/orange-sms.ts';
 import { orgPayTechKeys } from '../_shared/paytech.ts';
+import { org221PayApiKey } from '../_shared/221pay.ts';
 
 serve(async (req) => {
   const profile = await caller(req);
@@ -18,9 +19,13 @@ serve(async (req) => {
   if (!intent || intent.userId !== profile.id) {
     throw new AppError('Paiement introuvable.', 'not_found');
   }
-  if (!isLocal() || orgPayTechKeys(intent.shortName)) {
+  const providerConfigured =
+    intent.shortName.trim().toUpperCase() === 'AFP'
+      ? org221PayApiKey(intent.shortName)
+      : orgPayTechKeys(intent.shortName);
+  if (!isLocal() || providerConfigured) {
     throw new AppError(
-      'La simulation de paiement est réservée au développement local, sans clés PayTech.',
+      'La simulation est réservée au développement local, sans clé du prestataire de paiement.',
       'forbidden',
     );
   }

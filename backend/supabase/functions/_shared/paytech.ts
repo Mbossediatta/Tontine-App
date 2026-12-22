@@ -64,7 +64,8 @@ export function orgPayTechKeys(shortName: string): Keys | null {
  * (payments-simulate), pour tester tout le circuit avant l'ouverture du compte PayTech.
  */
 export async function simulationAllowed(): Promise<boolean> {
-  return isLocal() && (await payTechKeys()) === null;
+  // Ni PayTech ni 221 Pay configuré pour les tontines : la page simulée prend le relais.
+  return isLocal() && (await payTechKeys()) === null && !Deno.env.get('PAY221_API_KEY')?.trim();
 }
 
 /**

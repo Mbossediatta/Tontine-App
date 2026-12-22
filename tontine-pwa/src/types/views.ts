@@ -253,7 +253,8 @@ export interface SwapView {
 
 export interface InitiatePaymentInput {
   roundId: string;
-  method: Exclude<PaymentMethod, 'cash'>;
+  /** Paiement en ligne : Wave ou Orange Money (Free Money n'est plus proposé). */
+  method: Exclude<PaymentMethod, 'cash' | 'free_money'>;
   /** Versement de quelques jours (ou périodes) du tour ; absent : tout le reste du tour. */
   periods?: number;
 }

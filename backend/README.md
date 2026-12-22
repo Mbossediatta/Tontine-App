@@ -1,7 +1,8 @@
 # Backend — Calebasse de l’Espoir
 
 Backend Supabase de la PWA de tontine : base PostgreSQL (règles RLS), Edge Functions
-(connexion par code SMS et PIN, paiements PayTech, SMS Orange, notifications), tâches
+(connexion par code SMS et PIN, paiements 221 Pay pour AFP et PayTech pour les autres flux,
+SMS Orange, notifications), tâches
 planifiées.
 
 **Documents de référence** (à lire avant de coder) :
@@ -46,7 +47,7 @@ backend/
     migrations/           schéma SQL versionné — jamais de modification à la main
     seed.sql              données de démonstration (mêmes que la simulation du frontend)
     functions/
-      _shared/            code commun : erreurs, CORS, PayTech, SMS Orange, push
+      _shared/            code commun : erreurs, CORS, 221 Pay, PayTech, SMS Orange, push
       .env.example        modèle des secrets (le vrai .env n’est jamais commité)
     tests/database/       tests pgTAP
 ```
@@ -136,6 +137,9 @@ seulement) et 9 Edge Functions :
 | `payments-initiate` | session + `{ roundId, method }` → `{ paymentId, checkoutUrl }` (page PayTech ; sans clés et en local : page simulée) |
 | `payments-ipn` | notification PayTech (sans session) : signature HMAC-SHA256 ou empreintes SHA-256 des clés, montant exact, idempotente |
 | `payments-simulate` | session + `{ paymentId, success }` : en local et sans clés PayTech seulement |
+| `org-payments-initiate` | session + `{ fundId, amount, method }` ou `{ target: 'common', slug, amount, method }` : AFP via 221 Pay, autres organisations via PayTech |
+| `org-payments-221pay-webhook` | notification 221 Pay pour AFP : HMAC-SHA256, relecture API du paiement, statut de test non comptabilisé |
+| `org-payments-ipn` | notification PayTech des organisations qui utilisent encore ce prestataire |
 | `announcement-send` | session super admin + `{ target, title, message }` → `{ count, smsFailed }` (notifications + un SMS par destinataire) |
 | `member-create` | session super admin + `{ firstName, lastName, phone }` → `{ id }` (compte participant ; 1re connexion : code SMS puis PIN) |
 | `member-phone-change` | session super admin + `{ userId, phone, code }` → `{ ok }` (le code SMS a été envoyé au nouveau numéro par `auth-otp-send`, appelé par le super admin) |
@@ -180,6 +184,13 @@ Comptes du seed : ceux de la simulation (super admin 770100101, admin 771234567,
   Sur iPhone, le push n’arrive que si l’application est installée sur l’écran d’accueil.
 - **Secrets** : uniquement dans `supabase/functions/.env` (local) ou
   `npx supabase secrets set` (production). Jamais dans le code ni dans le dépôt.
+- **Paiements AFP** : `PAY221_API_KEY_AFP` (clé `sk_221_pay_test_…` pendant les essais),
+  `PAY221_WEBHOOK_SECRET_AFP`, et une `ORG_APP_URL` HTTPS. Configurer dans le tableau de bord
+  221 Pay le webhook HTTPS `…/functions/v1/org-payments-221pay-webhook` pour
+  `payment.succeeded`, `payment.failed` et `payment.expired`. Les frais 221 Pay sont facturés
+  au membre en plus des frais de service affichés par l’application. Une clé de test ne débite
+  rien et ses confirmations ne créent pas de paiement comptabilisé. Les dépenses sortantes
+  enregistrées par l’administration restent manuelles.
 
 ## Ordre de travail
 
