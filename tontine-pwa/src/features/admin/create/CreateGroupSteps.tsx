@@ -287,14 +287,16 @@ function TontinePreview() {
       'reserveFinalTurn',
       'membershipFeeAmount',
     ]);
-  const rounds =
-    Math.ceil((members ?? 0) / Math.max(1, sharesPerRound ?? 1)) + (reserveFinalTurn ? 1 : 0);
+  const memberRounds = Math.ceil((members ?? 0) / Math.max(1, sharesPerRound ?? 1));
+  const rounds = memberRounds + (reserveFinalTurn ? 1 : 0);
   const perShare = (amount ?? 0) * (turnLength ?? 0);
   return (
     <Card tone="pot" className="text-ink" aria-live="polite">
       Chaque part cotise <AmountText value={perShare} className="font-bold" /> par tour · cagnotte
-      d’un tour : <AmountText value={perShare * (members ?? 0)} className="font-bold" /> · {rounds}{' '}
-      tour(s) de {formatPeriods(frequency, turnLength ?? 0)}, soit{' '}
+      d’un tour : <AmountText value={perShare * (members ?? 0)} className="font-bold" /> ·{' '}
+      {memberRounds} tour(s) pour les membres
+      {reserveFinalTurn ? ' + 1 tour de service de la plateforme' : ''}, chacun de{' '}
+      {formatPeriods(frequency, turnLength ?? 0)}, soit{' '}
       {formatCycleDuration(frequency, rounds, turnLength ?? 0)} au total.{' '}
       {feeAmount ? <>Frais d’adhésion : {feeAmount} FCFA par personne.</> : null}
     </Card>
@@ -305,7 +307,7 @@ function TontinePreview() {
 const SAVING_FREQUENCIES = [
   { value: 'daily', label: 'Chaque jour' },
   { value: 'weekly', label: 'Chaque semaine' },
-  { value: 'biweekly', label: 'Toutes les deux semaines' },
+  { value: 'biweekly', label: 'Tous les 15 jours' },
   { value: 'monthly', label: 'Chaque mois' },
 ];
 

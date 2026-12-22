@@ -14,7 +14,7 @@ export function toOptionalNumber(value: unknown): number | undefined {
 export const FREQUENCY_OPTIONS: SelectOption[] = [
   { value: 'daily', label: 'Journalière (chaque jour)' },
   { value: 'weekly', label: 'Hebdomadaire (chaque semaine)' },
-  { value: 'biweekly', label: 'Toutes les deux semaines (quinzaine)' },
+  { value: 'biweekly', label: 'Tous les 15 jours (quinzaine)' },
   { value: 'monthly', label: 'Mensuelle (chaque mois)' },
 ];
 

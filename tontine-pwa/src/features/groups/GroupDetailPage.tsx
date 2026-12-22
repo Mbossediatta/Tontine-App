@@ -84,7 +84,7 @@ export default function GroupDetailPage() {
                 {denthie ? null : (
                   <>
                     {' · '}
-                    {`${totalRounds} tours, soit ${formatCycleDuration(group.frequency, totalRounds, group.turnLength)}`}
+                    {`${roundsLabel(totalRounds, group.reserveFinalTurn)}, soit ${formatCycleDuration(group.frequency, totalRounds, group.turnLength)}`}
                   </>
                 )}
               </p>
@@ -110,4 +110,11 @@ export default function GroupDetailPage() {
       }}
     </AsyncContent>
   );
+}
+
+/** « 6 tours pour les membres + 1 tour de service », ou « 6 tours ». */
+function roundsLabel(total: number, serviceTurn?: boolean): string {
+  return serviceTurn && total > 1
+    ? `${total - 1} tours pour les membres + 1 tour de service`
+    : `${total} tours`;
 }

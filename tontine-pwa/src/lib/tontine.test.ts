@@ -29,15 +29,21 @@ describe('formatCycleDuration', () => {
   it('annonce un tour par membre', () => {
     expect(formatCycleDuration('monthly', 10)).toBe('10 mois');
     expect(formatCycleDuration('weekly', 8)).toBe('8 semaines');
-    expect(formatCycleDuration('biweekly', 5)).toBe('10 semaines');
+    expect(formatCycleDuration('biweekly', 5)).toBe('2 mois et demi');
+    expect(formatCycleDuration('biweekly', 6)).toBe('3 mois');
+    expect(formatCycleDuration('biweekly', 7)).toBe('3 mois et demi');
+    expect(formatCycleDuration('weekly', 14)).toBe('3 mois et 8 jours');
+    expect(formatCycleDuration('daily', 20)).toBe('20 jours');
     expect(formatCycleDuration('weekly', 1)).toBe('1 semaine');
   });
 
   it('compte les tours de plusieurs périodes, dans le rythme choisi', () => {
-    expect(formatCycleDuration('daily', 6, 10)).toBe('60 jours');
+    expect(formatCycleDuration('daily', 6, 10)).toBe('2 mois');
     expect(formatCycleDuration('monthly', 10, 2)).toBe('20 mois');
     expect(formatPeriods('monthly', 12)).toBe('12 mois');
     expect(formatPeriods('daily', 1)).toBe('1 jour');
+    expect(formatPeriods('biweekly', 1)).toBe('15 jours');
+    expect(formatPeriods('biweekly', 2)).toBe('2 quinzaines (30 jours)');
   });
 });
 
@@ -55,7 +61,8 @@ describe('calendrier', () => {
   it('ouvre les tours selon la fréquence', () => {
     expect(roundOpenDate(start, 'monthly', 2)).toEqual(new Date(2026, 2, 1));
     expect(roundOpenDate(start, 'weekly', 1)).toEqual(new Date(2026, 0, 8));
-    expect(roundOpenDate(start, 'biweekly', 1)).toEqual(new Date(2026, 0, 15));
+    expect(roundOpenDate(start, 'biweekly', 1)).toEqual(new Date(2026, 0, 16));
+    expect(roundOpenDate(start, 'biweekly', 6)).toEqual(new Date(2026, 3, 1)); // 90 jours
   });
 
   it('calcule la date limite mensuelle', () => {

@@ -66,18 +66,58 @@ export const MAX_TURN_LENGTH: Record<Frequency, number> = {
   monthly: 24,
 };
 
-/** `count` périodes du rythme : « 10 jours », « 3 semaines », « 2 mois » (quinzaines en semaines). */
+/** Jours d'une quinzaine : 15 (6 tours de 15 jours = 90 jours = 3 mois). */
+export const BIWEEKLY_DAYS = 15;
+
+/**
+ * `count` périodes du rythme : « 10 jours », « 3 semaines », « 15 jours »,
+ * « 2 quinzaines (30 jours) », « 2 mois ».
+ */
 export function formatPeriods(frequency: Frequency, count: number): string {
   if (count <= 0) return '—';
   if (frequency === 'monthly') return `${count} mois`;
   if (frequency === 'daily') return `${count} jour${count > 1 ? 's' : ''}`;
-  const weeks = frequency === 'weekly' ? count : count * 2;
-  return `${weeks} semaine${weeks > 1 ? 's' : ''}`;
+  if (frequency === 'biweekly') {
+    return count === 1
+      ? `${BIWEEKLY_DAYS} jours`
+      : `${count} quinzaines (${count * BIWEEKLY_DAYS} jours)`;
+  }
+  return `${count} semaine${count > 1 ? 's' : ''}`;
 }
 
-/** Durée d'un cycle : `rounds` tours de `turnLength` périodes. « 20 mois », « 30 jours ». */
+/** Une durée en jours, dite en mois : « 3 mois », « 3 mois et demi », « environ 2 mois et 10 jours ». */
+function daysInMonths(days: number): string {
+  if (days < 31) return `${days} jour${days > 1 ? 's' : ''}`;
+  let months = Math.floor(days / 30);
+  let rest = days - months * 30;
+  if (rest >= 27) {
+    months += 1;
+    rest = 0;
+  }
+  const word = `${months} mois`;
+  if (rest === 0) return word;
+  if (rest <= 3) return `environ ${word}`;
+  if (rest === 15) return `${word} et demi`;
+  if (rest >= 12 && rest <= 18) return `environ ${word} et demi`;
+  return `${word} et ${rest} jours`;
+}
+
+/**
+ * Durée d'un cycle : `rounds` tours de `turnLength` périodes, dite en mois dès qu'elle
+ * dépasse un mois. « 20 mois », « 3 mois », « 3 mois et demi », « 8 semaines », « 30 jours ».
+ */
 export function formatCycleDuration(frequency: Frequency, rounds: number, turnLength = 1): string {
-  return formatPeriods(frequency, rounds * Math.max(1, turnLength));
+  const periods = rounds * Math.max(1, turnLength);
+  if (periods <= 0) return '—';
+  if (frequency === 'monthly') return formatPeriods(frequency, periods);
+  const days =
+    frequency === 'daily'
+      ? periods
+      : frequency === 'weekly'
+        ? periods * 7
+        : periods * BIWEEKLY_DAYS;
+  if (frequency === 'weekly' && days < 60) return formatPeriods(frequency, periods);
+  return daysInMonths(days);
 }
 
 /** Cotisation d'une part pour un tour entier : montant par période × durée du tour. */
@@ -105,7 +145,8 @@ export function periodContribution(
 function addPeriods(start: Date, frequency: Frequency, count: number): Date {
   if (frequency === 'monthly') return addMonths(start, count);
   if (frequency === 'daily') return addDays(start, count);
-  return addWeeks(start, frequency === 'weekly' ? count : count * 2);
+  if (frequency === 'biweekly') return addDays(start, count * BIWEEKLY_DAYS);
+  return addWeeks(start, count);
 }
 
 /** Date d'ouverture du tour d'index `index` (0 pour le premier) ; un tour dure `turnLength` périodes. */

@@ -66,7 +66,7 @@ export function fullName(user: { firstName: string; lastName: string }): string 
 const FREQUENCY_LABELS: Record<Frequency, string> = {
   daily: 'Journalière',
   weekly: 'Hebdomadaire',
-  biweekly: 'Toutes les deux semaines',
+  biweekly: 'Tous les 15 jours',
   monthly: 'Mensuelle',
 };
 
